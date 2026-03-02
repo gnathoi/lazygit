@@ -1095,6 +1095,10 @@
           "type": "string",
           "default": "C"
         },
+        "commitChangesWithGpgSign": {
+          "type": "string",
+          "default": "G"
+        },
         "findBaseCommitForFixup": {
           "type": "string",
           "default": "\u003cc-f\u003e"

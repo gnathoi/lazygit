@@ -25,6 +25,17 @@ func NewGpgHelper(c *HelperCommon) *GpgHelper {
 // we don't need to see a loading status if we're in a subprocess.
 func (self *GpgHelper) WithGpgHandling(cmdObj *oscommands.CmdObj, configKey git_commands.GpgConfigKey, waitingStatus string, onSuccess func() error, refreshScope []types.RefreshableView) error {
 	useSubprocess := self.c.Git().Config.NeedsGpgSubprocess(configKey)
+	return self.withGpgHandlingImpl(cmdObj, useSubprocess, waitingStatus, onSuccess, refreshScope)
+}
+
+// WithGpgHandlingForced forces subprocess mode (unless git.overrideGpg is set).
+// Use when --gpg-sign is explicitly passed on the command line.
+func (self *GpgHelper) WithGpgHandlingForced(cmdObj *oscommands.CmdObj, waitingStatus string, onSuccess func() error, refreshScope []types.RefreshableView) error {
+	overrideGpg := self.c.UserConfig().Git.OverrideGpg
+	return self.withGpgHandlingImpl(cmdObj, !overrideGpg, waitingStatus, onSuccess, refreshScope)
+}
+
+func (self *GpgHelper) withGpgHandlingImpl(cmdObj *oscommands.CmdObj, useSubprocess bool, waitingStatus string, onSuccess func() error, refreshScope []types.RefreshableView) error {
 	if useSubprocess {
 		success, err := self.c.RunSubprocess(cmdObj)
 		if success && onSuccess != nil {

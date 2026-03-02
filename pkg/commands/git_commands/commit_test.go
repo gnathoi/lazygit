@@ -54,6 +54,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 		testName             string
 		summary              string
 		forceSkipHooks       bool
+		forceSign            bool
 		description          string
 		configSignoff        bool
 		configSkipHookPrefix string
@@ -65,6 +66,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit",
 			summary:              "test",
 			forceSkipHooks:       false,
+			forceSign:            false,
 			configSignoff:        false,
 			configSkipHookPrefix: "",
 			expectedArgs:         []string{"commit", "-m", "test"},
@@ -73,6 +75,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with --no-verify flag < only prefix",
 			summary:              "WIP: test",
 			forceSkipHooks:       false,
+			forceSign:            false,
 			configSignoff:        false,
 			configSkipHookPrefix: "WIP",
 			expectedArgs:         []string{"commit", "--no-verify", "-m", "WIP: test"},
@@ -81,6 +84,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with --no-verify flag < skip flag and prefix",
 			summary:              "WIP: test",
 			forceSkipHooks:       true,
+			forceSign:            false,
 			configSignoff:        false,
 			configSkipHookPrefix: "WIP",
 			expectedArgs:         []string{"commit", "--no-verify", "-m", "WIP: test"},
@@ -89,6 +93,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with --no-verify flag < skip flag no prefix",
 			summary:              "test",
 			forceSkipHooks:       true,
+			forceSign:            false,
 			configSignoff:        false,
 			configSkipHookPrefix: "WIP",
 			expectedArgs:         []string{"commit", "--no-verify", "-m", "test"},
@@ -97,6 +102,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with multiline message",
 			summary:              "line1",
 			forceSkipHooks:       false,
+			forceSign:            false,
 			description:          "line2",
 			configSignoff:        false,
 			configSkipHookPrefix: "",
@@ -106,6 +112,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with signoff",
 			summary:              "test",
 			forceSkipHooks:       false,
+			forceSign:            false,
 			configSignoff:        true,
 			configSkipHookPrefix: "",
 			expectedArgs:         []string{"commit", "--signoff", "-m", "test"},
@@ -114,9 +121,28 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			testName:             "Commit with signoff and no-verify",
 			summary:              "WIP: test",
 			forceSkipHooks:       true,
+			forceSign:            false,
 			configSignoff:        true,
 			configSkipHookPrefix: "WIP",
 			expectedArgs:         []string{"commit", "--no-verify", "--signoff", "-m", "WIP: test"},
+		},
+		{
+			testName:             "Commit with GPG sign",
+			summary:              "test",
+			forceSkipHooks:       false,
+			forceSign:            true,
+			configSignoff:        false,
+			configSkipHookPrefix: "",
+			expectedArgs:         []string{"commit", "--gpg-sign", "-m", "test"},
+		},
+		{
+			testName:             "Commit with GPG sign and signoff",
+			summary:              "test",
+			forceSkipHooks:       false,
+			forceSign:            true,
+			configSignoff:        true,
+			configSkipHookPrefix: "",
+			expectedArgs:         []string{"commit", "--signoff", "--gpg-sign", "-m", "test"},
 		},
 	}
 
@@ -129,7 +155,7 @@ func TestCommitCommitCmdObj(t *testing.T) {
 			runner := oscommands.NewFakeRunner(t).ExpectGitArgs(s.expectedArgs, "", nil)
 			instance := buildCommitCommands(commonDeps{userConfig: userConfig, runner: runner})
 
-			assert.NoError(t, instance.CommitCmdObj(s.summary, s.description, s.forceSkipHooks).Run())
+			assert.NoError(t, instance.CommitCmdObj(s.summary, s.description, s.forceSkipHooks, s.forceSign).Run())
 			runner.CheckForMissingCalls()
 		})
 	}

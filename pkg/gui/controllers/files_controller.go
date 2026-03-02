@@ -83,6 +83,12 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Description: self.c.Tr.CommitChangesWithEditor,
 		},
 		{
+			Key:         opts.GetKey(opts.Config.Files.CommitChangesWithGpgSign),
+			Handler:     self.c.Helpers().WorkingTree.HandleSignedCommitPress,
+			Description: self.c.Tr.CommitChangesWithGpgSign,
+			Tooltip:     self.c.Tr.CommitChangesWithGpgSignTooltip,
+		},
+		{
 			Key:         opts.GetKey(opts.Config.Files.FindBaseCommitForFixup),
 			Handler:     self.c.Helpers().FixupHelper.HandleFindBaseCommitForFixupPress,
 			Description: self.c.Tr.FindBaseCommitForFixup,

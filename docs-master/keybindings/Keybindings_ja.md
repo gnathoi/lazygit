@@ -223,6 +223,7 @@ _凡例：`＜c-b＞` はctrl+b、`＜a-b＞` はalt+b、`B` はshift+bを意味
 | `` w `` | pre-commitフックなしで変更をコミット |  |
 | `` A `` | 直前のコミットを修正 |  |
 | `` C `` | Gitエディタを使用して変更をコミット |  |
+| `` G `` | Commit changes with GPG sign | Commit staged changes, signing the commit with GPG (--gpg-sign). Unlike using git's commit.gpgSign config, this only signs the current commit. |
 | `` <c-f> `` | フィックスアップのベースコミットを検索 | 現在の変更が基づいているコミットを見つけて、コミットの修正/フィックスアップを行います。これにより、ブランチのコミットを一つずつ確認して、どのコミットを修正/フィックスアップすべきかを調べる手間が省けます。詳細はドキュメントを参照: <https://github.com/jesseduffield/lazygit/tree/master/docs/Fixup_Commits.md> |
 | `` e `` | 編集 | 外部エディタでファイルを開きます。 |
 | `` o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |

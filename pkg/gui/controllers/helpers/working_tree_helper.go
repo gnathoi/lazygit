@@ -114,7 +114,7 @@ func (self *WorkingTreeHelper) OpenMergeTool() error {
 	)
 }
 
-func (self *WorkingTreeHelper) HandleCommitPressWithMessage(initialMessage string, forceSkipHooks bool) error {
+func (self *WorkingTreeHelper) HandleCommitPressWithMessage(initialMessage string, forceSkipHooks bool, forceSign bool) error {
 	return self.WithEnsureCommittableFiles(func() error {
 		self.commitsHelper.OpenCommitMessagePanel(
 			&OpenCommitMessagePanelOpts{
@@ -124,7 +124,7 @@ func (self *WorkingTreeHelper) HandleCommitPressWithMessage(initialMessage strin
 				DescriptionTitle: self.c.Tr.CommitDescriptionTitle,
 				PreserveMessage:  true,
 				OnConfirm: func(summary string, description string) error {
-					return self.handleCommit(summary, description, forceSkipHooks)
+					return self.handleCommit(summary, description, forceSkipHooks, forceSign)
 				},
 				OnSwitchToEditor: func(filepath string) error {
 					return self.switchFromCommitMessagePanelToEditor(filepath, forceSkipHooks)
@@ -138,9 +138,16 @@ func (self *WorkingTreeHelper) HandleCommitPressWithMessage(initialMessage strin
 	})
 }
 
-func (self *WorkingTreeHelper) handleCommit(summary string, description string, forceSkipHooks bool) error {
-	cmdObj := self.c.Git().Commit.CommitCmdObj(summary, description, forceSkipHooks)
+func (self *WorkingTreeHelper) handleCommit(summary string, description string, forceSkipHooks bool, forceSign bool) error {
+	cmdObj := self.c.Git().Commit.CommitCmdObj(summary, description, forceSkipHooks, forceSign)
 	self.c.LogAction(self.c.Tr.Actions.Commit)
+	if forceSign {
+		return self.gpgHelper.WithGpgHandlingForced(cmdObj, self.c.Tr.CommittingStatus,
+			func() error {
+				self.commitsHelper.ClearPreservedCommitMessage()
+				return nil
+			}, nil)
+	}
 	return self.gpgHelper.WithGpgHandling(cmdObj, git_commands.CommitGpgSign, self.c.Tr.CommittingStatus,
 		func() error {
 			self.commitsHelper.ClearPreservedCommitMessage()
@@ -185,7 +192,7 @@ func (self *WorkingTreeHelper) HandleWIPCommitPress() error {
 		// Use the skipHook prefix only if we don't have a preserved message
 		initialMessage = self.c.UserConfig().Git.SkipHookPrefix
 	}
-	return self.HandleCommitPressWithMessage(initialMessage, true)
+	return self.HandleCommitPressWithMessage(initialMessage, true, false)
 }
 
 func (self *WorkingTreeHelper) HandleCommitPress() error {
@@ -213,7 +220,35 @@ func (self *WorkingTreeHelper) HandleCommitPress() error {
 		}
 	}
 
-	return self.HandleCommitPressWithMessage(message, false)
+	return self.HandleCommitPressWithMessage(message, false, false)
+}
+
+func (self *WorkingTreeHelper) HandleSignedCommitPress() error {
+	message := self.c.Contexts().CommitMessage.GetPreservedMessageAndLogError()
+
+	if message == "" {
+		commitPrefixConfigs := self.commitPrefixConfigsForRepo()
+		for _, commitPrefixConfig := range commitPrefixConfigs {
+			prefixPattern := commitPrefixConfig.Pattern
+			if prefixPattern == "" {
+				continue
+			}
+			prefixReplace := commitPrefixConfig.Replace
+			branchName := self.refHelper.GetCheckedOutRef().Name
+			rgx, err := regexp.Compile(prefixPattern)
+			if err != nil {
+				return fmt.Errorf("%s: %s", self.c.Tr.CommitPrefixPatternError, err.Error())
+			}
+
+			if rgx.MatchString(branchName) {
+				prefix := rgx.ReplaceAllString(branchName, prefixReplace)
+				message = prefix
+				break
+			}
+		}
+	}
+
+	return self.HandleCommitPressWithMessage(message, false, true)
 }
 
 func (self *WorkingTreeHelper) WithEnsureCommittableFiles(handler func() error) error {

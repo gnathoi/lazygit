@@ -515,7 +515,7 @@ func (self *MergeAndRebaseHelper) SquashMergeCommitted(refName, checkedOutBranch
 			"selectedRef":   refName,
 			"currentBranch": checkedOutBranchName,
 		})
-		err = self.c.Git().Commit.CommitCmdObj(message, "", false).Run()
+		err = self.c.Git().Commit.CommitCmdObj(message, "", false, false).Run()
 		if err != nil {
 			return err
 		}

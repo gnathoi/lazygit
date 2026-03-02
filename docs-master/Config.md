@@ -671,6 +671,7 @@ keybinding:
     commitChangesWithoutHook: w
     amendLastCommit: A
     commitChangesWithEditor: C
+    commitChangesWithGpgSign: G
     findBaseCommitForFixup: <c-f>
     confirmDiscard: x
     ignoreFile: i
